@@ -1,0 +1,43 @@
+
+name: Build GoogieHost upload package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Assemble package
+        run: |
+          mkdir -p deploy
+          cp -a dist/. deploy/
+          cp api.php panel.php install_key.php .htaccess database.sql .env.example GOOGIEHOST_SETUP.md deploy/
+          mkdir -p deploy/server/data
+          cp server/bootstrap.php deploy/server/
+          cp server/data/.htaccess deploy/server/data/
+          cd deploy
+          zip -qr ../googiehost-upload.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: googiehost-upload
+          path: googiehost-upload.zip
